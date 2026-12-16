@@ -19,6 +19,10 @@ Décompressez le ZIP et ouvrez [index.html](index.html) dans un navigateur réce
 3. Activez le **Tramage** pour simuler des dégradés ou **Niveaux de gris** pour retirer les couleurs. La **Grille de pixels** apparaît dans le PNG si elle est activée.
 4. **Télécharger le PNG** enregistre l’image traitée même si vous regardez l’original. La galerie contient jusqu’à huit images. Téléchargez celles que vous souhaitez conserver avant de fermer l’onglet.
 
+## Perchance (génération externe)
+
+Dans **IA**, choisissez **Perchance** comme service. Copiez votre description et ouvrez le [générateur officiel](https://perchance.org/ai-text-to-image-generator) dans un autre onglet. Collez le texte, choisissez vos réglages et générez l’image sur ce site. Téléchargez le résultat et revenez dans Pixora pour importer le fichier, coller l’image ou la déposer. Si vous avez une URL HTTPS directe de l’image et que le serveur autorise CORS, utilisez **Importer l’URL**. Pixora n’envoie pas automatiquement la description et ne contrôle pas la génération de Perchance. Les réglages de format, de quantité et de graine d’AI Horde ne s’appliquent pas à Perchance. La génération externe nécessite Internet. Le site GitHub Pages reste indisponible tant que la publication est désactivée pour ce dépôt privé.
+
 ---
 
 Powered by Pantheon Team

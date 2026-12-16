@@ -19,6 +19,10 @@ Extract the ZIP and open [index.html](index.html) in a modern browser. The edito
 3. Enable **Dithering** to simulate color transitions or **Grayscale** to remove color. The **Pixel grid** appears in the PNG when enabled.
 4. **Download PNG** saves the processed image even when you are viewing the original. The tab holds up to eight gallery images. Download your favorites before closing it.
 
+## Perchance (external generation)
+
+Under **AI generator**, choose **Perchance** as your provider. Copy your prompt and open the [official generator](https://perchance.org/ai-text-to-image-generator) in another tab. Paste the text, choose your settings and generate there. Download the result and return to Pixora to import the file, paste the image or drag it in. If you have a direct HTTPS image URL and the server allows CORS, use **Import URL**. Pixora does not submit the prompt automatically or control Perchance generation. AI Horde aspect ratio, count and seed settings do not apply to Perchance. External generation requires internet access. The GitHub Pages site remains unavailable while publishing is disabled for this private repository.
+
 ---
 
 Powered by Pantheon Team

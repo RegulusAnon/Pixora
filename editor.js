@@ -77,7 +77,9 @@ try {
 const palette = () => ({ ...presets, ...custom })[$("palette").value];
 function options(name = "Sunset 16") {
   $("palette").replaceChildren(
-    ...Object.keys({ ...presets, ...custom }).map((k) => new Option(k in presets ? tr(k) : k, k)),
+    ...Object.keys({ ...presets, ...custom }).map(
+      (k) => new Option(k in presets ? tr(k) : k, k),
+    ),
   );
   $("palette").value = name;
   swatches();
@@ -87,7 +89,7 @@ function swatches() {
     ...palette().map((c, i) => {
       const b = document.createElement("button");
       b.style.background = c;
-      b.title = tr("Editar")+" " + c;
+      b.title = tr("Editar") + " " + c;
       b.onclick = () => edit(i);
       return b;
     }),
@@ -114,7 +116,7 @@ function fields() {
       row.className = "row";
       input.type = "color";
       input.value = c;
-      input.setAttribute("aria-label", tr("Cor")+" " + (i + 1));
+      input.setAttribute("aria-label", tr("Cor") + " " + (i + 1));
       input.oninput = () => (draft[i] = input.value);
       del.textContent = "×";
       del.title = tr("Remover cor");
@@ -185,7 +187,7 @@ function render(exporting = false) {
   const block = +$("size").value;
   const cols = (buffer.width = Math.ceil(w / block)),
     rows = (buffer.height = Math.ceil(h / block));
-  $("resolution").textContent = cols + " × " + rows + " "+tr("blocos");
+  $("resolution").textContent = cols + " × " + rows + " " + tr("blocos");
   aux.imageSmoothingQuality = "high";
   aux.drawImage(source, 0, 0, cols, rows);
   const image = aux.getImageData(0, 0, cols, rows),
@@ -316,13 +318,15 @@ function addImage(canvas, seed, activate = true) {
   );
   mini.getContext("2d").drawImage(canvas, 0, 0, mini.width, mini.height);
   thumb.src = mini.toDataURL();
-  b.dataset.seed=seed??""; thumb.alt = b.title = seed != null ? tr("Seed")+" " + seed : tr("Imagem local");
+  b.dataset.seed = seed ?? "";
+  thumb.alt = b.title =
+    seed != null ? tr("Seed") + " " + seed : tr("Imagem local");
   b.append(thumb);
   b.onclick = () => {
     selectImage(canvas, b);
     if (seed != null) {
       $("seed").value = seed;
-      notice(tr("Seed")+" " + seed);
+      notice(tr("Seed") + " " + seed);
     }
     showPreview();
   };
@@ -342,32 +346,155 @@ function mode(local) {
 $("upload").onclick = () => mode(true);
 $("ai").onclick = () => mode(false);
 $("pick").onclick = () => $("file").click();
+const acceptedImage = /^image\/(png|jpeg|webp|gif)$/i;
+const maxImageBytes = 25 * 1024 ** 2;
 async function loadFile(file) {
   if (!file) return;
-  if (
-    !/^image\/(png|jpeg|webp|gif)$/.test(file.type) ||
-    file.size > 25 * 1024 ** 2
-  )
+  if (!acceptedImage.test(file.type) || file.size > maxImageBytes)
     return notice(tr("Escolha PNG, JPEG, WebP ou GIF até 25 MB."));
   try {
     addImage(await decode(URL.createObjectURL(file)));
     showPreview();
+    return true;
   } catch {
     notice(tr("Não foi possível abrir a imagem."));
   }
 }
+async function loadFiles(files) {
+  for (const file of Array.from(files)) await loadFile(file);
+}
 $("file").onchange = (e) => {
-  loadFile(e.target.files[0]);
+  const files = Array.from(e.target.files);
   e.target.value = "";
+  void loadFiles(files);
 };
 document.ondragover = (e) => e.preventDefault();
 document.ondrop = (e) => {
+  if (!e.dataTransfer.files.length) return;
   e.preventDefault();
-  loadFile(e.dataTransfer.files[0]);
+  void loadFiles(e.dataTransfer.files);
 };
 document.onpaste = (e) => {
-  if (e.clipboardData.files.length) loadFile(e.clipboardData.files[0]);
+  if (e.clipboardData.files.length) {
+    e.preventDefault();
+    void loadFiles(e.clipboardData.files);
+  }
 };
+
+// Perchance is an external service. Use a normal link and user-initiated
+// import instead of undocumented generation endpoints or cross-origin frames.
+function setProvider() {
+  const external = $("provider").value === "perchance";
+  $("horde-controls").hidden = external;
+  $("horde-controls").inert = external;
+  $("perchance-controls").hidden = !external;
+  $("prompt").required = !external;
+  $("ratio").disabled = external;
+  $("image-url").disabled = !external;
+  $("seed").disabled = external;
+}
+$("provider").onchange = setProvider;
+setProvider();
+$("copy-prompt").onclick = async () => {
+  const prompt = $("prompt").value.trim();
+  if (!prompt) {
+    notice(tr("Escreva um prompt primeiro."));
+    $("prompt").focus();
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(prompt);
+    notice(tr("Prompt copiado. Cole no Perchance."));
+  } catch {
+    $("prompt").focus();
+    $("prompt").select();
+    notice(tr("Copie o texto selecionado manualmente."));
+  }
+};
+$("perchance-file").onclick = () => $("file").click();
+$("perchance-paste").onclick = async () => {
+  try {
+    if (!navigator.clipboard?.read) throw Error();
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const type = item.types.find((t) => acceptedImage.test(t));
+      if (type) {
+        await loadFile(await item.getType(type));
+        return;
+      }
+    }
+  } catch {}
+  notice(
+    tr("Copie uma imagem e cole com Ctrl+V ou ⌘+V, ou importe o arquivo."),
+  );
+};
+
+async function importImageUrl() {
+  let url;
+  try {
+    url = new URL($("image-url").value.trim());
+    if (url.protocol !== "https:" || url.username || url.password)
+      throw Error();
+  } catch {
+    notice(tr("Informe uma URL HTTPS direta da imagem."));
+    return;
+  }
+  const button = $("import-url");
+  if (button.disabled) return;
+  button.disabled = true;
+  const request = new AbortController();
+  const timeout = setTimeout(() => request.abort(), 20000);
+  try {
+    const response = await fetch(url, {
+      mode: "cors",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: request.signal,
+    });
+    if (!response.ok || !response.body) throw Error();
+    const type = (response.headers.get("content-type") || "")
+      .split(";")[0]
+      .trim();
+    if (!acceptedImage.test(type)) throw Error();
+    if (Number(response.headers.get("content-length")) > maxImageBytes)
+      throw Error();
+    const reader = response.body.getReader();
+    const chunks = [];
+    let length = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        length += value.byteLength;
+        if (length > maxImageBytes) {
+          await reader.cancel();
+          throw Error();
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (await loadFile(new Blob(chunks, { type }))) $("image-url").value = "";
+  } catch {
+    notice(
+      tr(
+        "Não foi possível importar este link. Baixe a imagem e use Importar imagem.",
+      ),
+    );
+  } finally {
+    request.abort();
+    clearTimeout(timeout);
+    button.disabled = false;
+  }
+}
+$("import-url").onclick = importImageUrl;
+$("image-url").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    void importImageUrl();
+  }
+});
 update();
 decode(sample)
   .then((img) => {
@@ -384,14 +511,21 @@ for (let n = 1; n <= 4; n++) {
   b.onclick = () => {
     count = n;
     for (const el of $("amount").children) pressed(el, b === el);
-    $("go").lastChild.textContent =
-      generateTitle(n);
+    $("go").lastChild.textContent = generateTitle(n);
   };
   $("amount").append(b);
 }
-const ideas=["Um pequeno robô cuidando de um jardim na Lua, pixel art em tons pastel", "Uma viela japonesa à noite, letreiros de neon e chuva, 16 bits", "Um farol numa ilha flutuante ao amanhecer, pixel art", "Um gato laranja preparando poções, personagem de um jogo aconchegante"];
+const ideas = [
+  "Um pequeno robô cuidando de um jardim na Lua, pixel art em tons pastel",
+  "Uma viela japonesa à noite, letreiros de neon e chuva, 16 bits",
+  "Um farol numa ilha flutuante ao amanhecer, pixel art",
+  "Um gato laranja preparando poções, personagem de um jogo aconchegante",
+];
 let idea = Math.floor(Math.random() * ideas.length);
-$("idea").onclick = () => { suggestion=ideas[idea++ % ideas.length]; $("prompt").value=tr(suggestion); };
+$("idea").onclick = () => {
+  suggestion = ideas[idea++ % ideas.length];
+  $("prompt").value = tr(suggestion);
+};
 const randomSeed = () => Math.floor(Math.random() * 4294967293);
 $("shuffle").onclick = () => ($("seed").value = randomSeed());
 let controller;
@@ -403,7 +537,7 @@ $("stop").onclick = () => {
 $("generate").onsubmit = async (e) => {
   e.preventDefault();
   const prompt = $("prompt").value.trim();
-  if (!prompt || controller) return;
+  if ($("provider").value !== "horde" || !prompt || controller) return;
   controller = new AbortController();
   const { signal } = controller;
   const [w, h] = $("ratio").value.split(",").map(Number);
@@ -414,7 +548,8 @@ $("generate").onsubmit = async (e) => {
   $("go").disabled = true;
   try {
     for (let i = 0; i < total; i++) {
-      const report = (key,pos,wait) => statusLine(key,i+1,total,pos,wait);
+      const report = (key, pos, wait) =>
+        statusLine(key, i + 1, total, pos, wait);
       report("Enviando ao AI Horde…");
       const item = await Horde.generate(prompt, w, h, seed + i, signal, report);
       const canvas = await decode(item.src);
@@ -424,7 +559,13 @@ $("generate").onsubmit = async (e) => {
     statusLine("Geração concluída. Selecione uma miniatura para usar a seed.");
     notice(tr("Imagem disponível na galeria."));
   } catch (err) {
-    statusLine(signal.aborted ? "Geração cancelada." : err instanceof TypeError ? "Sem conexão com o AI Horde. Verifique a rede ou use Upload." : err.message);
+    statusLine(
+      signal.aborted
+        ? "Geração cancelada."
+        : err instanceof TypeError
+          ? "Sem conexão com o AI Horde. Verifique a rede ou use Upload."
+          : err.message,
+    );
   } finally {
     controller = null;
     $("go").disabled = false;
@@ -460,44 +601,54 @@ $("settings").addEventListener("click", (e) => {
 });
 
 // Track only static labels. User input and palette names stay untouched.
-const labels=[];
-const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-while(walker.nextNode()){
-  const node=walker.currentNode;
-  if(node.parentElement.closest("script,style,textarea,#palette,#language,#go,#gallery"))continue;
-  const key=node.nodeValue.trim().replace(/\s+/g," ");
-  if(translations[key]) labels.push(()=>node.nodeValue=tr(key)+(key==="Seed"?" ":""));
+const labels = [];
+const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+while (walker.nextNode()) {
+  const node = walker.currentNode;
+  if (
+    node.parentElement.closest(
+      "script,style,textarea,#palette,#language,#go,#gallery",
+    )
+  )
+    continue;
+  const key = node.nodeValue.trim().replace(/\s+/g, " ");
+  if (translations[key])
+    labels.push(() => (node.nodeValue = tr(key) + (key === "Seed" ? " " : "")));
 }
-for(const el of document.querySelectorAll("[placeholder],[aria-label]")){
-  for(const attr of ["placeholder","aria-label"]){
-    const key=el.getAttribute(attr);
-    if(translations[key]) labels.push(()=>el.setAttribute(attr,tr(key)));
+for (const el of document.querySelectorAll("[placeholder],[aria-label]")) {
+  for (const attr of ["placeholder", "aria-label"]) {
+    const key = el.getAttribute(attr);
+    if (translations[key]) labels.push(() => el.setAttribute(attr, tr(key)));
   }
 }
-let suggestion=$("prompt").value.trim();
-$("prompt").addEventListener("input",()=>suggestion=null);
-function applyLanguage(next){
-  language=locales.includes(next)?next:"pt-BR";
-  $("language").value=language;
-  document.documentElement.lang=language;
-  document.documentElement.dir=language==="ar"?"rtl":"ltr";
-  document.title="Pixora • "+tr("Estúdio de pixel art");
-  labels.forEach(fn=>fn());
-  $("language").title=tr("Idioma");
-  if(suggestion)$("prompt").value=tr(suggestion);
-  $("go").lastChild.textContent=generateTitle(count);
+let suggestion = $("prompt").value.trim();
+$("prompt").addEventListener("input", () => (suggestion = null));
+function applyLanguage(next) {
+  language = locales.includes(next) ? next : "pt-BR";
+  $("language").value = language;
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  document.title = "Pixora • " + tr("Estúdio de pixel art");
+  labels.forEach((fn) => fn());
+  $("language").title = tr("Idioma");
+  if (suggestion) $("prompt").value = tr(suggestion);
+  $("go").lastChild.textContent = generateTitle(count);
   options($("palette").value);
-  for(const button of $("gallery").children){
-    const seed=button.dataset.seed;
-    button.title=button.firstChild.alt=seed?tr("Seed")+" "+seed:tr("Imagem local");
+  for (const button of $("gallery").children) {
+    const seed = button.dataset.seed;
+    button.title = button.firstChild.alt = seed
+      ? tr("Seed") + " " + seed
+      : tr("Imagem local");
   }
-  if(lastStatus)statusLine(...lastStatus);
-  $("toast").hidden=true;
+  if (lastStatus) statusLine(...lastStatus);
+  $("toast").hidden = true;
   update(before);
 }
-$("language").onchange=()=>{
+$("language").onchange = () => {
   applyLanguage($("language").value);
-  try{localStorage.setItem("pixora.language",language)}catch{}
+  try {
+    localStorage.setItem("pixora.language", language);
+  } catch {}
   if (location.protocol.startsWith("http")) {
     const url = new URL(location.href);
     url.searchParams.set("lang", language);
@@ -505,6 +656,10 @@ $("language").onchange=()=>{
   }
 };
 let initialLanguage;
-try{initialLanguage=localStorage.getItem("pixora.language")}catch{}
+try {
+  initialLanguage = localStorage.getItem("pixora.language");
+} catch {}
 const linkedLanguage = new URLSearchParams(location.search).get("lang");
-applyLanguage(locales.includes(linkedLanguage) ? linkedLanguage : initialLanguage);
+applyLanguage(
+  locales.includes(linkedLanguage) ? linkedLanguage : initialLanguage,
+);

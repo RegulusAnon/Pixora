@@ -23,11 +23,15 @@
           >Pixora
         </div>
         <select id="language" aria-label="Idioma" dir="ltr">
-<option value="en">English</option><option value="fr">Français</option>
-<option value="pt-BR">Português</option><option value="es">Español</option>
-<option value="ar">العربية</option><option value="ru">Русский</option>
-<option value="zh-Hans">简体中文</option></select>
-<button id="help" data-i="help">Ajuda</button
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+          <option value="pt-BR">Português</option>
+          <option value="es">Español</option>
+          <option value="ar">العربية</option>
+          <option value="ru">Русский</option>
+          <option value="zh-Hans">简体中文</option>
+        </select>
+        <button id="help" data-i="help">Ajuda</button
         ><button id="theme" aria-label="Alternar tema" data-i="moon"></button>
         <button class="primary" id="download" data-i="download" disabled>
           Baixar PNG
@@ -48,6 +52,11 @@
           </button>
         </div>
         <form id="generate">
+          <label for="provider">Serviço de IA</label>
+          <select id="provider">
+            <option value="horde">AI Horde</option>
+            <option value="perchance">Perchance</option>
+          </select>
           <div class="row">
             <label for="prompt">Prompt</label
             ><button type="button" id="idea" data-i="dice">
@@ -55,45 +64,91 @@
             </button>
           </div>
           <textarea
-            id="prompt" dir="auto"
+            id="prompt"
+            dir="auto"
             required
             maxlength="600"
             placeholder="Descreva a sua cena…"
           >
 Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pixel art</textarea>
-          <label for="ratio">Formato</label>
-          <select id="ratio">
-            <option value="512,512">Quadrado (1:1)</option>
-            <option value="384,512">Retrato (3:4)</option>
-            <option value="512,384">Paisagem (4:3)</option>
-          </select>
-          <label for="amount">Quantidade</label>
-          <div
-            class="choices"
-            id="amount"
-            role="group"
-            aria-label="Quantidade"
-          ></div>
-          <label for="seed">Seed <small>(opcional)</small></label>
-          <div class="row">
-            <input
-              id="seed"
-              type="number"
-              min="0"
-              max="4294967292"
-              placeholder="Aleatória"
-            /><button
-              type="button"
-              class="border"
-              id="shuffle"
-              data-i="shuffle"
-              aria-label="Sortear seed"
-            ></button>
+          <div id="horde-controls">
+            <label for="ratio">Formato</label>
+            <select id="ratio">
+              <option value="512,512">Quadrado (1:1)</option>
+              <option value="384,512">Retrato (3:4)</option>
+              <option value="512,384">Paisagem (4:3)</option>
+            </select>
+            <label for="amount">Quantidade</label>
+            <div
+              class="choices"
+              id="amount"
+              role="group"
+              aria-label="Quantidade"
+            ></div>
+            <label for="seed">Seed <small>(opcional)</small></label>
+            <div class="row">
+              <input
+                id="seed"
+                type="number"
+                min="0"
+                max="4294967292"
+                placeholder="Aleatória"
+              /><button
+                type="button"
+                class="border"
+                id="shuffle"
+                data-i="shuffle"
+                aria-label="Sortear seed"
+              ></button>
+            </div>
+            <button class="primary wide" id="go" data-i="spark">
+              Gerar imagem
+            </button>
+            <p>O prompt será enviado ao AI Horde.</p>
           </div>
-          <button class="primary wide" id="go" data-i="spark">
-            Gerar imagem
-          </button>
-          <p>O prompt será enviado ao AI Horde.</p>
+          <div id="perchance-controls" hidden>
+            <div class="provider-actions">
+              <button type="button" class="border" id="copy-prompt">
+                Copiar prompt
+              </button>
+              <a
+                class="primary provider-link"
+                href="https://perchance.org/ai-text-to-image-generator"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Abrir Perchance ↗</a
+              >
+            </div>
+            <p>
+              Gere a imagem no Perchance e volte aqui com o resultado. O prompt
+              não é enviado automaticamente.
+            </p>
+            <div class="provider-import">
+              <button
+                class="border"
+                type="button"
+                id="perchance-file"
+                data-i="upload"
+              >
+                Importar imagem
+              </button>
+              <button class="border" type="button" id="perchance-paste">
+                Colar imagem
+              </button>
+              <label for="image-url">URL direta da imagem (opcional)</label>
+              <input
+                id="image-url"
+                type="url"
+                dir="ltr"
+                placeholder="https://…"
+                autocomplete="off"
+              />
+              <button type="button" class="border" id="import-url">
+                Importar URL
+              </button>
+              <p>Se o link não funcionar, use um arquivo ou cole a imagem.</p>
+            </div>
+          </div>
         </form>
         <div id="local" hidden>
           <button class="drop" id="pick" data-i="upload">
@@ -107,6 +162,7 @@ Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pix
           hidden
           id="file"
           type="file"
+          multiple
           accept="image/png,image/jpeg,image/webp,image/gif"
         />
         <div id="status" role="status"></div>
@@ -185,6 +241,10 @@ Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pix
         Descreva uma cena, de preferência em inglês, ou use Upload. A paisagem
         inicial é um exemplo. A fila gratuita do AI Horde pode demorar. Evite
         enviar dados pessoais.
+      </p>
+      <p>
+        Com Perchance, copie o prompt, gere no site oficial e importe a imagem
+        no Pixora. O serviço externo controla a geração.
       </p>
       <p>
         Selecione uma miniatura para editar. A seed ajuda a repetir uma ideia,
