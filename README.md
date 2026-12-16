@@ -2,7 +2,9 @@
 
 **Português (Brasil)** · [English](README.en.md) · [Français](README.fr.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-Extraia o ZIP e abra [index.html](index.html) em um navegador moderno. O editor funciona offline, sem instalação. Mantenha todos os arquivos na mesma pasta. A interface original está em português.
+**[Abrir o Pixora em português](https://regulusanon.github.io/Pixora/?lang=pt-BR)**
+
+Extraia o ZIP e abra [index.html](index.html) em um navegador moderno. O editor funciona offline, sem instalação. Escolha o idioma no cabeçalho. O navegador guarda a preferência se o armazenamento local estiver disponível.
 
 ## Criar ou importar
 

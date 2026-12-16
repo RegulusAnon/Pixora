@@ -16,13 +16,7 @@ const Horde = (() => {
     if (response.status === 429)
       throw Error("Fila cheia. Tente novamente em alguns minutos.");
     if (!response.ok) {
-      const detail = await response.json().catch(() => ({}));
-      throw Error(
-        "AI Horde (" +
-          response.status +
-          ") " +
-          (detail.message || "Tente mais tarde."),
-      );
+      throw Error("HTTP "+response.status);
     }
     return response.json();
   }
@@ -56,13 +50,8 @@ const Horde = (() => {
         if (state.faulted) throw Error("Falha na geração. Tente outro prompt.");
         if (state.done) break;
         const wait = Math.ceil(state.wait_time / 60);
-        report(
-          state.processing
-            ? "Desenhando…"
-            : "Fila comunitária • posição " +
-                state.queue_position +
-                (wait ? " • ~" + wait + " min" : ""),
-        );
+        if(state.processing) report("Desenhando…");
+        else report("Fila comunitária • posição",state.queue_position,wait);
         delay = wait > 2 ? 15000 : 6000;
       }
       const result = await request("status/" + id, signal);

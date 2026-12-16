@@ -77,7 +77,7 @@ try {
 const palette = () => ({ ...presets, ...custom })[$("palette").value];
 function options(name = "Sunset 16") {
   $("palette").replaceChildren(
-    ...Object.keys({ ...presets, ...custom }).map((k) => new Option(k, k)),
+    ...Object.keys({ ...presets, ...custom }).map((k) => new Option(k in presets ? tr(k) : k, k)),
   );
   $("palette").value = name;
   swatches();
@@ -87,7 +87,7 @@ function swatches() {
     ...palette().map((c, i) => {
       const b = document.createElement("button");
       b.style.background = c;
-      b.title = "Editar " + c;
+      b.title = tr("Editar")+" " + c;
       b.onclick = () => edit(i);
       return b;
     }),
@@ -114,10 +114,10 @@ function fields() {
       row.className = "row";
       input.type = "color";
       input.value = c;
-      input.setAttribute("aria-label", "Cor " + (i + 1));
+      input.setAttribute("aria-label", tr("Cor")+" " + (i + 1));
       input.oninput = () => (draft[i] = input.value);
       del.textContent = "×";
-      del.title = "Remover cor";
+      del.title = tr("Remover cor");
       del.disabled = draft.length <= 2;
       del.onclick = () => {
         draft.splice(i, 1);
@@ -132,7 +132,7 @@ function persist(next, key) {
   try {
     localStorage.setItem("pixora.palettes", JSON.stringify(next));
   } catch {
-    notice("Armazenamento bloqueado. Paleta válida só nesta sessão.");
+    notice(tr("Armazenamento bloqueado. Paleta válida só nesta sessão."));
   }
   custom = next;
   options(key);
@@ -147,14 +147,14 @@ $("add").onclick = () => {
 $("save").onclick = () => {
   const k = $("name").value.trim();
   if (!k || k in presets || (k in custom && k !== $("palette").value)) {
-    $("error").textContent = "Escolha um nome disponível.";
+    $("error").textContent = tr("Escolha um nome disponível.");
     return;
   }
   persist({ ...custom, [k]: draft }, k);
 };
 $("remove").onclick = () => {
   const next = { ...custom };
-  if (confirm("Excluir esta paleta?")) {
+  if (confirm(tr("Excluir esta paleta?"))) {
     delete next[$("palette").value];
     persist(next);
   }
@@ -179,13 +179,13 @@ function render(exporting = false) {
   $("dimensions").textContent = w + " × " + h + " px";
   if (before && !exporting) {
     ctx.drawImage(source, 0, 0);
-    $("resolution").textContent = "Original";
+    $("resolution").textContent = tr("Original");
     return;
   }
   const block = +$("size").value;
   const cols = (buffer.width = Math.ceil(w / block)),
     rows = (buffer.height = Math.ceil(h / block));
-  $("resolution").textContent = cols + " × " + rows + " blocos";
+  $("resolution").textContent = cols + " × " + rows + " "+tr("blocos");
   aux.imageSmoothingQuality = "high";
   aux.drawImage(source, 0, 0, cols, rows);
   const image = aux.getImageData(0, 0, cols, rows),
@@ -273,7 +273,7 @@ $("reset").onclick = () => {
 $("download").onclick = () => {
   render(true);
   out.toBlob((blob) => {
-    if (!blob) return notice("Falha ao criar PNG.");
+    if (!blob) return notice(tr("Falha ao criar PNG."));
     const link = document.createElement("a");
     link.download = "pixora-" + Date.now() + ".png";
     link.href = URL.createObjectURL(blob);
@@ -316,13 +316,13 @@ function addImage(canvas, seed, activate = true) {
   );
   mini.getContext("2d").drawImage(canvas, 0, 0, mini.width, mini.height);
   thumb.src = mini.toDataURL();
-  thumb.alt = b.title = seed != null ? "Seed " + seed : "Imagem local";
+  b.dataset.seed=seed??""; thumb.alt = b.title = seed != null ? tr("Seed")+" " + seed : tr("Imagem local");
   b.append(thumb);
   b.onclick = () => {
     selectImage(canvas, b);
     if (seed != null) {
       $("seed").value = seed;
-      notice("Seed " + seed);
+      notice(tr("Seed")+" " + seed);
     }
     showPreview();
   };
@@ -348,12 +348,12 @@ async function loadFile(file) {
     !/^image\/(png|jpeg|webp|gif)$/.test(file.type) ||
     file.size > 25 * 1024 ** 2
   )
-    return notice("Escolha PNG, JPEG, WebP ou GIF até 25 MB.");
+    return notice(tr("Escolha PNG, JPEG, WebP ou GIF até 25 MB."));
   try {
     addImage(await decode(URL.createObjectURL(file)));
     showPreview();
   } catch {
-    notice("Não foi possível abrir a imagem.");
+    notice(tr("Não foi possível abrir a imagem."));
   }
 }
 $("file").onchange = (e) => {
@@ -373,7 +373,7 @@ decode(sample)
   .then((img) => {
     if (!source) selectImage(img);
   })
-  .catch(() => notice("Escolha uma imagem para começar."));
+  .catch(() => notice(tr("Escolha uma imagem para começar.")));
 
 let count = 1;
 for (let n = 1; n <= 4; n++) {
@@ -385,25 +385,20 @@ for (let n = 1; n <= 4; n++) {
     count = n;
     for (const el of $("amount").children) pressed(el, b === el);
     $("go").lastChild.textContent =
-      n === 1 ? "Gerar imagem" : "Gerar " + n + " imagens";
+      generateTitle(n);
   };
   $("amount").append(b);
 }
-const ideas = [
-  "A tiny robot gardening on the moon, pastel pixel art",
-  "Japanese alley at night, neon signs and rain, 16 bit",
-  "A lighthouse on a floating island at sunrise, pixel art",
-  "An orange cat brewing potions, cozy game sprite",
-];
+const ideas=["Um pequeno robô cuidando de um jardim na Lua, pixel art em tons pastel", "Uma viela japonesa à noite, letreiros de neon e chuva, 16 bits", "Um farol numa ilha flutuante ao amanhecer, pixel art", "Um gato laranja preparando poções, personagem de um jogo aconchegante"];
 let idea = Math.floor(Math.random() * ideas.length);
-$("idea").onclick = () => ($("prompt").value = ideas[idea++ % ideas.length]);
+$("idea").onclick = () => { suggestion=ideas[idea++ % ideas.length]; $("prompt").value=tr(suggestion); };
 const randomSeed = () => Math.floor(Math.random() * 4294967293);
 $("shuffle").onclick = () => ($("seed").value = randomSeed());
 let controller;
 $("stop").onclick = () => {
   controller?.abort();
   $("stop").hidden = true;
-  $("status").textContent = "Cancelando…";
+  statusLine("Cancelando…");
 };
 $("generate").onsubmit = async (e) => {
   e.preventDefault();
@@ -419,23 +414,17 @@ $("generate").onsubmit = async (e) => {
   $("go").disabled = true;
   try {
     for (let i = 0; i < total; i++) {
-      const report = (message) =>
-        ($("status").textContent = i + 1 + "/" + total + " • " + message);
+      const report = (key,pos,wait) => statusLine(key,i+1,total,pos,wait);
       report("Enviando ao AI Horde…");
       const item = await Horde.generate(prompt, w, h, seed + i, signal, report);
       const canvas = await decode(item.src);
       signal.throwIfAborted();
       addImage(canvas, item.seed ?? seed + i, source === initial);
     }
-    $("status").textContent =
-      "Geração concluída. Selecione uma miniatura para usar a seed.";
-    notice("Imagem disponível na galeria.");
+    statusLine("Geração concluída. Selecione uma miniatura para usar a seed.");
+    notice(tr("Imagem disponível na galeria."));
   } catch (err) {
-    $("status").textContent = signal.aborted
-      ? "Geração cancelada."
-      : err instanceof TypeError
-        ? "Sem conexão com o AI Horde. Verifique a rede ou use Upload."
-        : err.message;
+    statusLine(signal.aborted ? "Geração cancelada." : err instanceof TypeError ? "Sem conexão com o AI Horde. Verifique a rede ou use Upload." : err.message);
   } finally {
     controller = null;
     $("go").disabled = false;
@@ -469,3 +458,53 @@ $("settings").addEventListener("input", () =>
 $("settings").addEventListener("click", (e) => {
   if (e.target.closest("#reset")) requestAnimationFrame(mobilePreview);
 });
+
+// Track only static labels. User input and palette names stay untouched.
+const labels=[];
+const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(walker.nextNode()){
+  const node=walker.currentNode;
+  if(node.parentElement.closest("script,style,textarea,#palette,#language,#go,#gallery"))continue;
+  const key=node.nodeValue.trim().replace(/\s+/g," ");
+  if(translations[key]) labels.push(()=>node.nodeValue=tr(key)+(key==="Seed"?" ":""));
+}
+for(const el of document.querySelectorAll("[placeholder],[aria-label]")){
+  for(const attr of ["placeholder","aria-label"]){
+    const key=el.getAttribute(attr);
+    if(translations[key]) labels.push(()=>el.setAttribute(attr,tr(key)));
+  }
+}
+let suggestion=$("prompt").value.trim();
+$("prompt").addEventListener("input",()=>suggestion=null);
+function applyLanguage(next){
+  language=locales.includes(next)?next:"pt-BR";
+  $("language").value=language;
+  document.documentElement.lang=language;
+  document.documentElement.dir=language==="ar"?"rtl":"ltr";
+  document.title="Pixora • "+tr("Estúdio de pixel art");
+  labels.forEach(fn=>fn());
+  $("language").title=tr("Idioma");
+  if(suggestion)$("prompt").value=tr(suggestion);
+  $("go").lastChild.textContent=generateTitle(count);
+  options($("palette").value);
+  for(const button of $("gallery").children){
+    const seed=button.dataset.seed;
+    button.title=button.firstChild.alt=seed?tr("Seed")+" "+seed:tr("Imagem local");
+  }
+  if(lastStatus)statusLine(...lastStatus);
+  $("toast").hidden=true;
+  update(before);
+}
+$("language").onchange=()=>{
+  applyLanguage($("language").value);
+  try{localStorage.setItem("pixora.language",language)}catch{}
+  if (location.protocol.startsWith("http")) {
+    const url = new URL(location.href);
+    url.searchParams.set("lang", language);
+    history.replaceState(null, "", url);
+  }
+};
+let initialLanguage;
+try{initialLanguage=localStorage.getItem("pixora.language")}catch{}
+const linkedLanguage = new URLSearchParams(location.search).get("lang");
+applyLanguage(locales.includes(linkedLanguage) ? linkedLanguage : initialLanguage);

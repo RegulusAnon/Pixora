@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="sample.js"></script>
     <script defer src="horde.js"></script>
+    <script defer src="locale.js"></script>
     <script defer src="editor.js"></script>
   </head>
   <body>
@@ -21,7 +22,12 @@
             <path fill="white" d="M3 5h2v2H3zm5 0h2v2H8z" /></svg
           >Pixora
         </div>
-        <button id="help" data-i="help">Ajuda</button
+        <select id="language" aria-label="Idioma" dir="ltr">
+<option value="en">English</option><option value="fr">Français</option>
+<option value="pt-BR">Português</option><option value="es">Español</option>
+<option value="ar">العربية</option><option value="ru">Русский</option>
+<option value="zh-Hans">简体中文</option></select>
+<button id="help" data-i="help">Ajuda</button
         ><button id="theme" aria-label="Alternar tema" data-i="moon"></button>
         <button class="primary" id="download" data-i="download" disabled>
           Baixar PNG
@@ -49,7 +55,7 @@
             </button>
           </div>
           <textarea
-            id="prompt"
+            id="prompt" dir="auto"
             required
             maxlength="600"
             placeholder="Descreva a sua cena…"
@@ -164,7 +170,7 @@ Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pix
     <dialog id="colors">
       <h2>Editar paleta</h2>
       <label for="name">Nome da paleta</label
-      ><input id="name" maxlength="28" required />
+      ><input id="name" dir="auto" maxlength="28" required />
       <div id="list"></div>
       <button id="add">+ Adicionar cor</button>
       <div class="row">
