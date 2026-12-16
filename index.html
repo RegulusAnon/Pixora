@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pixora • Estúdio de pixel art</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="sample.js"></script>
+    <script defer src="horde.js"></script>
+    <script defer src="editor.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <div class="brand">
+          <svg viewBox="0 0 13 11" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M2 0h2v2H2zm7 0h2v2H9zM4 2h5v1h2v2h2v4h-2V7h-1v2H3V7H2v2H0V5h2V3h2zM2 9h2v2H2zm7 0h2v2H9z"
+            />
+            <path fill="white" d="M3 5h2v2H3zm5 0h2v2H8z" /></svg
+          >Pixora
+        </div>
+        <button id="help" data-i="help">Ajuda</button
+        ><button id="theme" aria-label="Alternar tema" data-i="moon"></button>
+        <button class="primary" id="download" data-i="download" disabled>
+          Baixar PNG
+        </button>
+      </nav>
+    </header>
+    <div class="jump">
+      <a href="#create">Criar ou importar</a><a href="#preview">Prévia</a
+      ><a href="#settings">Ajustes</a>
+    </div>
+    <main>
+      <section class="source" id="create">
+        <h2 data-i="spark">Criar imagem</h2>
+        <div class="tabs">
+          <button id="ai" data-i="wand" aria-pressed="true">Gerar IA</button
+          ><button id="upload" data-i="upload" aria-pressed="false">
+            Upload
+          </button>
+        </div>
+        <form id="generate">
+          <div class="row">
+            <label for="prompt">Prompt</label
+            ><button type="button" id="idea" data-i="dice">
+              Surpreenda-me
+            </button>
+          </div>
+          <textarea
+            id="prompt"
+            required
+            maxlength="600"
+            placeholder="Descreva a sua cena…"
+          >
+Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pixel art</textarea>
+          <label for="ratio">Formato</label>
+          <select id="ratio">
+            <option value="512,512">Quadrado (1:1)</option>
+            <option value="384,512">Retrato (3:4)</option>
+            <option value="512,384">Paisagem (4:3)</option>
+          </select>
+          <label for="amount">Quantidade</label>
+          <div
+            class="choices"
+            id="amount"
+            role="group"
+            aria-label="Quantidade"
+          ></div>
+          <label for="seed">Seed <small>(opcional)</small></label>
+          <div class="row">
+            <input
+              id="seed"
+              type="number"
+              min="0"
+              max="4294967292"
+              placeholder="Aleatória"
+            /><button
+              type="button"
+              class="border"
+              id="shuffle"
+              data-i="shuffle"
+              aria-label="Sortear seed"
+            ></button>
+          </div>
+          <button class="primary wide" id="go" data-i="spark">
+            Gerar imagem
+          </button>
+          <p>O prompt será enviado ao AI Horde.</p>
+        </form>
+        <div id="local" hidden>
+          <button class="drop" id="pick" data-i="upload">
+            Escolher imagem<small>ou arraste o arquivo aqui</small>
+          </button>
+          <p>
+            PNG, JPEG, GIF ou WebP até 25 MB.<br />A imagem fica neste aparelho.
+          </p>
+        </div>
+        <input
+          hidden
+          id="file"
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+        />
+        <div id="status" role="status"></div>
+        <button id="stop" hidden>Cancelar geração</button>
+        <div id="gallery"></div>
+      </section>
+      <section class="preview" id="preview">
+        <div class="row bar">
+          <div class="tabs">
+            <button id="original" aria-pressed="false">Original</button
+            ><button id="pixel" aria-pressed="true" data-i="grid">
+              Pixel art
+            </button>
+          </div>
+          <button
+            id="expand"
+            data-i="expand"
+            aria-label="Ampliar ou reduzir prévia"
+          ></button>
+        </div>
+        <div id="stage">
+          <canvas id="output" aria-label="Prévia da imagem"></canvas>
+        </div>
+        <div class="row info">
+          <span id="dimensions"></span><span id="resolution"></span>
+        </div>
+      </section>
+      <section class="adjust" id="settings">
+        <div class="row">
+          <h2 data-i="tune">Ajustes</h2>
+          <button id="reset" data-i="reset">Redefinir</button>
+        </div>
+        <div class="row">
+          <label for="size">Tamanho do pixel</label><output id="px"></output>
+        </div>
+        <input id="size" type="range" min="1" max="40" value="6" />
+        <div class="row">
+          <label for="contrast">Contraste</label><output id="percent"></output>
+        </div>
+        <input id="contrast" type="range" min="-60" max="60" value="0" />
+        <hr />
+        <div class="row">
+          <label for="palette">Paleta de cores</label
+          ><button id="edit" data-i="edit">Editar</button>
+        </div>
+        <select id="palette"></select>
+        <div id="swatches"></div>
+        <hr />
+        <label class="row"
+          >Escala de cinza<input id="gray" type="checkbox" role="switch"
+        /></label>
+        <label class="row"
+          >Dithering<input id="dither" type="checkbox" role="switch"
+        /></label>
+        <label class="row"
+          >Grade de pixels<input id="grid" type="checkbox" role="switch"
+        /></label>
+      </section>
+    </main>
+    <footer>Powered by Pantheon Team</footer>
+    <dialog id="colors">
+      <h2>Editar paleta</h2>
+      <label for="name">Nome da paleta</label
+      ><input id="name" maxlength="28" required />
+      <div id="list"></div>
+      <button id="add">+ Adicionar cor</button>
+      <div class="row">
+        <button id="remove">Excluir</button><button data-close>Cancelar</button
+        ><button class="primary" id="save">Salvar</button>
+      </div>
+      <div role="alert" id="error"></div>
+    </dialog>
+    <dialog id="guide">
+      <h2>Como usar o Pixora</h2>
+      <p>
+        Descreva uma cena, de preferência em inglês, ou use Upload. A paisagem
+        inicial é um exemplo. A fila gratuita do AI Horde pode demorar. Evite
+        enviar dados pessoais.
+      </p>
+      <p>
+        Selecione uma miniatura para editar. A seed ajuda a repetir uma ideia,
+        mas o modelo pode variar. Compare Original e Pixel art. Dithering
+        intercala tons para simular transições. A grade também sai no PNG.
+      </p>
+      <p>
+        As paletas são salvas neste navegador. Baixe a arte antes de fechar a
+        página.
+      </p>
+      <button class="primary" data-close>Entendi</button>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
