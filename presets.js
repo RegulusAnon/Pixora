@@ -62,7 +62,8 @@ const Styles = {
 const baseNegative =
   "lowres, watermark, text, signature, deformed, bad anatomy";
 
-// family: "sd1" aceita até 576 px sem kudos; "xl" aceita até 1024 × 1024.
+// family: "sd1" aceita até 576 px sem kudos; "xl" aceita até 1024 × 1024;
+// "local" roda no navegador (local.js), só 512 × 512.
 const Models = [
   { id: "", label: "Automático (mais rápido)", family: "sd1" },
   {
@@ -80,6 +81,7 @@ const Models = [
   { id: "Anything v5", label: "Anything v5", family: "sd1" },
   { id: "MeinaMix", label: "MeinaMix", family: "sd1" },
   { id: "stable_diffusion", label: "Stable Diffusion 1.5", family: "sd1" },
+  { id: "local:sd-turbo", label: "No navegador (SD-Turbo)", family: "local" },
 ];
 const Sizes = {
   sd1: {
@@ -97,4 +99,5 @@ const Sizes = {
     "16:9": [1344, 768],
   },
 };
-const Steps = { sd1: 20, xl: 25 };
+Sizes.local = { "1:1": [512, 512] };
+const Steps = { sd1: 20, xl: 25, local: 1 };

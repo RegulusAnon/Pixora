@@ -11,6 +11,7 @@ Extraia o ZIP e abra [index.html](index.html) em um navegador moderno. O editor 
 - Em **Upload**, escolha, arraste ou cole uma imagem PNG, JPEG, GIF ou WebP de até 25 MB. O arquivo fica no dispositivo. Imagens com mais de 2048 px no lado maior são reduzidas proporcionalmente. Para GIFs animados, o editor usa um quadro.
 - Em **Gerar IA**, descreva uma cena, escolha o formato e peça de 1 a 4 imagens. A internet é necessária. O AI Horde recebe o texto e os parâmetros, então evite dados pessoais. A fila gratuita pode demorar. Mantenha a aba aberta ou use **Cancelar geração**.
 - Escolha um **Estilo** (pixel art, anime, aquarela, fotografia…) para completar o prompt automaticamente. Em **Mais opções**, escolha o **Modelo**, veja quantas GPUs estão ativas e escreva um **Prompt negativo** com o que evitar. Modelos SDXL geram imagens maiores, mas a fila costuma ser mais lenta.
+- Em **Mais opções › Modelo**, escolha **No navegador (SD-Turbo)** para gerar na sua própria placa de vídeo, sem fila e sem enviar o prompt. Exige um navegador com WebGPU (Chrome ou Edge recentes) e baixa cerca de 2,5 GB na primeira vez, que ficam guardados no navegador até você clicar em **Remover modelo baixado**. Gera só 512 × 512 e ignora o prompt negativo. O SD-Turbo usa uma licença não comercial da Stability AI.
 - Clique numa miniatura gerada para reutilizar a seed. O modelo pode variar, por isso o resultado pode mudar.
 
 ## Editar e baixar

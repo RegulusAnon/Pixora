@@ -727,3 +727,7 @@ footer {
 label[for="negative"] small {
   margin-inline-start: 4px;
 }
+#local-remove {
+  margin-top: 8px;
+  width: 100%;
+}
