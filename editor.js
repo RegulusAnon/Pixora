@@ -430,21 +430,28 @@ $("style").replaceChildren(
 $("style").value = recall("style") in Styles ? recall("style") : "pixel";
 $("style").onchange = () => remember("style", $("style").value);
 let modelStatus = null,
-  modelStatusTime = 0;
+  modelStatusTime = 0,
+  localSupport = null,
+  localReady = false;
+const isLocal = (m) => m.family === "local";
 const currentModel = () =>
   Models.find((m) => m.id === $("model").value) || Models[0];
 function modelOptions() {
   const selected = $("model").value || recall("model") || "";
   $("model").replaceChildren(
     ...Models.map((m) => {
-      const live = modelStatus && m.id ? modelStatus[m.id] : null;
       let text = tr(m.label);
-      if (modelStatus && m.id)
-        text += live?.count
-          ? " • " + live.count + " GPU"
-          : " • " + tr("indisponível");
+      let off = false;
+      if (isLocal(m)) {
+        off = localSupport === false;
+        if (off) text += " • " + tr("sem WebGPU");
+      } else if (modelStatus && m.id) {
+        const live = modelStatus[m.id];
+        off = !live?.count;
+        text += off ? " • " + tr("indisponível") : " • " + live.count + " GPU";
+      }
       const option = new Option(text, m.id);
-      option.disabled = !!(modelStatus && m.id && !live?.count);
+      option.disabled = off;
       return option;
     }),
   );
@@ -454,6 +461,22 @@ function modelOptions() {
 }
 function modelInfo() {
   const m = currentModel();
+  const local = isLocal(m);
+  $("ratio").disabled = local;
+  if (local) $("ratio").value = "1:1";
+  $("privacy").textContent = tr(
+    local
+      ? "O prompt fica neste aparelho."
+      : "O prompt será enviado ao AI Horde.",
+  );
+  $("local-remove").hidden = !(local && localReady);
+  if (local) {
+    $("model-info").textContent =
+      tr(
+        "Roda na sua placa de vídeo, sem fila e sem internet depois do download. Baixa cerca de 2,5 GB na primeira vez. Só 512 × 512, e o prompt negativo não se aplica. Modelo SD-Turbo, licença não comercial da Stability AI.",
+      ) + (localReady ? " " + tr("Modelo já baixado.") : "");
+    return;
+  }
   const live = modelStatus && m.id ? modelStatus[m.id] : null;
   let text = m.id
     ? tr(
@@ -485,6 +508,18 @@ async function refreshModels() {
 $("model").onchange = () => {
   remember("model", $("model").value);
   modelInfo();
+};
+Local.supported().then(async (ok) => {
+  localSupport = ok;
+  localReady = ok && (await Local.downloaded());
+  modelOptions();
+});
+$("local-remove").onclick = async () => {
+  if (controller) return;
+  await Local.remove().catch(() => {});
+  localReady = false;
+  modelInfo();
+  notice(tr("Modelo local removido deste navegador."));
 };
 $("negative").value = recall("negative") || "";
 $("negative").oninput = () => remember("negative", $("negative").value);
@@ -534,18 +569,45 @@ $("generate").onsubmit = async (e) => {
   const seed = $("seed").value === "" ? randomSeed() : Number($("seed").value);
   const total = count,
     initial = source;
+  const local = isLocal(currentModel());
+  if (
+    local &&
+    !localReady &&
+    !confirm(
+      tr(
+        "O Pixora vai baixar cerca de 2,5 GB uma única vez e guardar neste navegador. Continuar?",
+      ),
+    )
+  ) {
+    controller = null;
+    return;
+  }
   $("stop").hidden = false;
   $("go").disabled = true;
   try {
     for (let i = 0; i < total; i++) {
       const report = (key, pos, wait) =>
         statusLine(key, i + 1, total, pos, wait);
-      report("Enviando ao AI Horde…");
-      const item = await Horde.generate(
-        buildJob(prompt, seed + i),
-        signal,
-        report,
-      );
+      const job = buildJob(prompt, seed + i);
+      let item;
+      if (local) {
+        try {
+          item = await Local.generate(job, signal, report);
+        } catch (err) {
+          if (signal.aborted) throw err;
+          console.error(err);
+          throw Error(
+            err?.name === "QuotaExceededError"
+              ? "Sem espaço para guardar o modelo neste navegador."
+              : "Não foi possível rodar o modelo no navegador.",
+          );
+        }
+        localReady = true;
+        modelInfo();
+      } else {
+        report("Enviando ao AI Horde…");
+        item = await Horde.generate(job, signal, report);
+      }
       const canvas = await decode(item.src);
       signal.throwIfAborted();
       addImage(canvas, item.seed ?? seed + i, source === initial);
@@ -601,7 +663,7 @@ while (walker.nextNode()) {
   const node = walker.currentNode;
   if (
     node.parentElement.closest(
-      "script,style,textarea,#palette,#language,#go,#gallery,#model,#model-info",
+      "script,style,textarea,#palette,#language,#go,#gallery,#model,#model-info,#privacy",
     )
   )
     continue;

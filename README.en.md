@@ -11,6 +11,7 @@ Extract the ZIP and open [index.html](index.html) in a modern browser. The edito
 - Under **Upload**, choose, drop or paste a PNG, JPEG, GIF or WebP image up to 25 MB. The file stays on your device. Images larger than 2048 px on the longest side are scaled down proportionally. The editor uses one frame of animated GIFs.
 - Under **AI generator**, describe a scene, choose an aspect ratio and request 1–4 images. This requires internet access. AI Horde receives your prompt and settings, so avoid personal information. The free queue can take a while. Keep the tab open or choose **Cancel generation**.
 - Pick a **Style** (pixel art, anime, watercolor, photography…) to extend your prompt automatically. Under **More options**, choose a **Model**, see how many GPUs are online and write a **Negative prompt** with what to avoid. SDXL models make larger images but usually queue longer.
+- Under **More options › Model**, choose **In your browser (SD-Turbo)** to generate on your own graphics card, with no queue and without sending your prompt anywhere. It needs a WebGPU browser (recent Chrome or Edge) and downloads about 2.5 GB the first time, kept in the browser until you click **Remove downloaded model**. It makes 512 × 512 images only and ignores the negative prompt. SD-Turbo uses a Stability AI non-commercial license.
 - Select a generated thumbnail to reuse its seed. Results may differ because the model can change.
 
 ## Edit and download

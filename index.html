@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="sample.js"></script>
     <script defer src="horde.js"></script>
+    <script defer src="local.js"></script>
     <script defer src="presets.js"></script>
     <script defer src="locale.js"></script>
     <script defer src="editor.js"></script>
@@ -90,6 +91,9 @@ Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pix
               <label for="model">Modelo</label>
               <select id="model"></select>
               <p id="model-info"></p>
+              <button type="button" class="border" id="local-remove" hidden>
+                Remover modelo baixado
+              </button>
               <label for="negative"
                 >Prompt negativo <small>(opcional)</small></label
               >
@@ -119,7 +123,7 @@ Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pix
             <button class="primary wide" id="go" data-i="spark">
               Gerar imagem
             </button>
-            <p>O prompt será enviado ao AI Horde.</p>
+            <p id="privacy">O prompt será enviado ao AI Horde.</p>
           </div>
         </form>
         <div id="local" hidden>
@@ -217,6 +221,10 @@ Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pix
       <p>
         Escolha um estilo para completar o prompt. Em Mais opções, troque o
         modelo e escreva o que evitar no prompt negativo.
+      </p>
+      <p>
+        Com o modelo No navegador, a imagem é gerada na sua placa de vídeo. O
+        primeiro uso baixa cerca de 2,5 GB.
       </p>
       <p>
         Selecione uma miniatura para editar. A seed ajuda a repetir uma ideia,
