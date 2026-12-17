@@ -381,120 +381,6 @@ document.onpaste = (e) => {
   }
 };
 
-// Perchance is an external service. Use a normal link and user-initiated
-// import instead of undocumented generation endpoints or cross-origin frames.
-function setProvider() {
-  const external = $("provider").value === "perchance";
-  $("horde-controls").hidden = external;
-  $("horde-controls").inert = external;
-  $("perchance-controls").hidden = !external;
-  $("prompt").required = !external;
-  $("ratio").disabled = external;
-  $("image-url").disabled = !external;
-  $("seed").disabled = external;
-}
-$("provider").onchange = setProvider;
-setProvider();
-$("copy-prompt").onclick = async () => {
-  const prompt = $("prompt").value.trim();
-  if (!prompt) {
-    notice(tr("Escreva um prompt primeiro."));
-    $("prompt").focus();
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(prompt);
-    notice(tr("Prompt copiado. Cole no Perchance."));
-  } catch {
-    $("prompt").focus();
-    $("prompt").select();
-    notice(tr("Copie o texto selecionado manualmente."));
-  }
-};
-$("perchance-file").onclick = () => $("file").click();
-$("perchance-paste").onclick = async () => {
-  try {
-    if (!navigator.clipboard?.read) throw Error();
-    const items = await navigator.clipboard.read();
-    for (const item of items) {
-      const type = item.types.find((t) => acceptedImage.test(t));
-      if (type) {
-        await loadFile(await item.getType(type));
-        return;
-      }
-    }
-  } catch {}
-  notice(
-    tr("Copie uma imagem e cole com Ctrl+V ou ⌘+V, ou importe o arquivo."),
-  );
-};
-
-async function importImageUrl() {
-  let url;
-  try {
-    url = new URL($("image-url").value.trim());
-    if (url.protocol !== "https:" || url.username || url.password)
-      throw Error();
-  } catch {
-    notice(tr("Informe uma URL HTTPS direta da imagem."));
-    return;
-  }
-  const button = $("import-url");
-  if (button.disabled) return;
-  button.disabled = true;
-  const request = new AbortController();
-  const timeout = setTimeout(() => request.abort(), 20000);
-  try {
-    const response = await fetch(url, {
-      mode: "cors",
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      signal: request.signal,
-    });
-    if (!response.ok || !response.body) throw Error();
-    const type = (response.headers.get("content-type") || "")
-      .split(";")[0]
-      .trim();
-    if (!acceptedImage.test(type)) throw Error();
-    if (Number(response.headers.get("content-length")) > maxImageBytes)
-      throw Error();
-    const reader = response.body.getReader();
-    const chunks = [];
-    let length = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        length += value.byteLength;
-        if (length > maxImageBytes) {
-          await reader.cancel();
-          throw Error();
-        }
-        chunks.push(value);
-      }
-    } finally {
-      reader.releaseLock();
-    }
-    if (await loadFile(new Blob(chunks, { type }))) $("image-url").value = "";
-  } catch {
-    notice(
-      tr(
-        "Não foi possível importar este link. Baixe a imagem e use Importar imagem.",
-      ),
-    );
-  } finally {
-    request.abort();
-    clearTimeout(timeout);
-    button.disabled = false;
-  }
-}
-$("import-url").onclick = importImageUrl;
-$("image-url").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    void importImageUrl();
-  }
-});
 update();
 decode(sample)
   .then((img) => {
@@ -537,7 +423,7 @@ $("stop").onclick = () => {
 $("generate").onsubmit = async (e) => {
   e.preventDefault();
   const prompt = $("prompt").value.trim();
-  if ($("provider").value !== "horde" || !prompt || controller) return;
+  if (!prompt || controller) return;
   controller = new AbortController();
   const { signal } = controller;
   const [w, h] = $("ratio").value.split(",").map(Number);
