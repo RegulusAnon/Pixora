@@ -19,10 +19,6 @@
 3. 开启**抖动处理**可模拟颜色渐变，开启**灰度**可去除色彩。如果启用了**像素网格**，导出的 PNG 也会显示网格。
 4. 即使正在查看原图，点击**下载 PNG**也会保存处理后的图片。图库最多保留八张图片。关闭标签页之前，请下载需要保留的作品。
 
-## Perchance（外部生成）
-
-在 **AI 生成**选项卡中选择 **Perchance** 服务。复制提示词，在新标签页打开[官方生成器](https://perchance.org/ai-text-to-image-generator)。粘贴文字、选择设置并在那里生成图片。下载结果，返回 Pixora 导入文件、粘贴或拖入图片。如果拥有图片 HTTPS 直链且服务器允许 CORS，可使用**导入链接**。Pixora 不会自动提交提示词，也无法控制 Perchance 的生成过程。AI Horde 的宽高比、数量和种子设置不适用于 Perchance。外部生成需要联网。当此私有仓库禁用发布时，GitHub Pages 网站将无法访问。
-
 ---
 
 Powered by Pantheon Team
