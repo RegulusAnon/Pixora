@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="sample.js"></script>
     <script defer src="horde.js"></script>
+    <script defer src="presets.js"></script>
     <script defer src="locale.js"></script>
     <script defer src="editor.js"></script>
   </head>
@@ -67,11 +68,15 @@
           >
 Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pixel art</textarea>
           <div id="horde-controls">
+            <label for="style">Estilo</label>
+            <select id="style"></select>
             <label for="ratio">Formato</label>
             <select id="ratio">
-              <option value="512,512">Quadrado (1:1)</option>
-              <option value="384,512">Retrato (3:4)</option>
-              <option value="512,384">Paisagem (4:3)</option>
+              <option value="1:1">Quadrado (1:1)</option>
+              <option value="3:4">Retrato (3:4)</option>
+              <option value="4:3">Paisagem (4:3)</option>
+              <option value="9:16">Vertical (9:16)</option>
+              <option value="16:9">Panorâmico (16:9)</option>
             </select>
             <label for="amount">Quantidade</label>
             <div
@@ -80,22 +85,37 @@ Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pix
               role="group"
               aria-label="Quantidade"
             ></div>
-            <label for="seed">Seed <small>(opcional)</small></label>
-            <div class="row">
-              <input
-                id="seed"
-                type="number"
-                min="0"
-                max="4294967292"
-                placeholder="Aleatória"
-              /><button
-                type="button"
-                class="border"
-                id="shuffle"
-                data-i="shuffle"
-                aria-label="Sortear seed"
-              ></button>
-            </div>
+            <details id="advanced">
+              <summary>Mais opções</summary>
+              <label for="model">Modelo</label>
+              <select id="model"></select>
+              <p id="model-info"></p>
+              <label for="negative"
+                >Prompt negativo <small>(opcional)</small></label
+              >
+              <textarea
+                id="negative"
+                dir="auto"
+                maxlength="300"
+                placeholder="O que evitar: borrado, texto, mãos extras…"
+              ></textarea>
+              <label for="seed">Seed <small>(opcional)</small></label>
+              <div class="row">
+                <input
+                  id="seed"
+                  type="number"
+                  min="0"
+                  max="4294967292"
+                  placeholder="Aleatória"
+                /><button
+                  type="button"
+                  class="border"
+                  id="shuffle"
+                  data-i="shuffle"
+                  aria-label="Sortear seed"
+                ></button>
+              </div>
+            </details>
             <button class="primary wide" id="go" data-i="spark">
               Gerar imagem
             </button>
@@ -193,6 +213,10 @@ Uma cabana entre pinheiros, montanhas roxas e um rio dourado ao pôr do sol, pix
         Descreva uma cena, de preferência em inglês, ou use Upload. A paisagem
         inicial é um exemplo. A fila gratuita do AI Horde pode demorar. Evite
         enviar dados pessoais.
+      </p>
+      <p>
+        Escolha um estilo para completar o prompt. Em Mais opções, troque o
+        modelo e escreva o que evitar no prompt negativo.
       </p>
       <p>
         Selecione uma miniatura para editar. A seed ajuda a repetir uma ideia,

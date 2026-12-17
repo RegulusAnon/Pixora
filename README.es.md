@@ -10,6 +10,7 @@ Descomprime el ZIP y abre [index.html](index.html) en un navegador moderno. El e
 
 - En **Subir**, elige, arrastra o pega una imagen PNG, JPEG, GIF o WebP de hasta 25 MB. El archivo permanece en tu dispositivo. Si el lado más largo supera los 2048 px, el editor reduce la imagen sin alterar sus proporciones. De los GIF animados se usa un solo fotograma.
 - En **Crear con IA**, describe una escena, elige el formato y pide de 1 a 4 imágenes. Necesitas conexión a internet. AI Horde recibe la descripción y los parámetros. Evita incluir datos personales. La cola gratuita puede tardar. Mantén la pestaña abierta o pulsa **Cancelar generación**.
+- Elige un **Estilo** (pixel art, anime, acuarela, fotografía…) para completar la descripción automáticamente. En **Más opciones**, elige el **Modelo**, mira cuántas GPU están activas y escribe una **Descripción negativa** con lo que quieres evitar. Los modelos SDXL generan imágenes más grandes, pero la cola suele ser más lenta.
 - Selecciona una miniatura generada para reutilizar su semilla. El resultado puede variar si cambia el modelo.
 
 ## Editar y descargar
