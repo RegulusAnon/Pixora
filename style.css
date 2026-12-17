@@ -696,3 +696,34 @@ footer {
 #horde-controls > label {
   margin: 17px 0 8px;
 }
+
+/* Mais opções do gerador. */
+#advanced {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#advanced summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--accent);
+  width: fit-content;
+}
+#advanced > label {
+  margin: 17px 0 8px;
+}
+#advanced textarea {
+  height: 72px;
+}
+#model-info {
+  text-align: start;
+  margin-top: 6px;
+  font-size: 12px;
+}
+#advanced + #go {
+  margin-top: 18px;
+}
+label[for="negative"] small {
+  margin-inline-start: 4px;
+}

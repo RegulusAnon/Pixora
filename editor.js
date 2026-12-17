@@ -326,6 +326,7 @@ function addImage(canvas, seed, activate = true) {
     selectImage(canvas, b);
     if (seed != null) {
       $("seed").value = seed;
+      $("advanced").open = true;
       notice(tr("Seed") + " " + seed);
     }
     showPreview();
@@ -412,6 +413,110 @@ $("idea").onclick = () => {
   suggestion = ideas[idea++ % ideas.length];
   $("prompt").value = tr(suggestion);
 };
+// Estilos e modelos ao estilo Perchance, sobre o AI Horde.
+function remember(key, value) {
+  try {
+    localStorage.setItem("pixora." + key, value);
+  } catch {}
+}
+function recall(key) {
+  try {
+    return localStorage.getItem("pixora." + key);
+  } catch {}
+}
+$("style").replaceChildren(
+  ...Object.entries(Styles).map(([id, s]) => new Option(s.label, id)),
+);
+$("style").value = recall("style") in Styles ? recall("style") : "pixel";
+$("style").onchange = () => remember("style", $("style").value);
+let modelStatus = null,
+  modelStatusTime = 0;
+const currentModel = () =>
+  Models.find((m) => m.id === $("model").value) || Models[0];
+function modelOptions() {
+  const selected = $("model").value || recall("model") || "";
+  $("model").replaceChildren(
+    ...Models.map((m) => {
+      const live = modelStatus && m.id ? modelStatus[m.id] : null;
+      let text = tr(m.label);
+      if (modelStatus && m.id)
+        text += live?.count
+          ? " • " + live.count + " GPU"
+          : " • " + tr("indisponível");
+      const option = new Option(text, m.id);
+      option.disabled = !!(modelStatus && m.id && !live?.count);
+      return option;
+    }),
+  );
+  const option = [...$("model").options].find((o) => o.value === selected);
+  $("model").value = option && !option.disabled ? selected : "";
+  modelInfo();
+}
+function modelInfo() {
+  const m = currentModel();
+  const live = modelStatus && m.id ? modelStatus[m.id] : null;
+  let text = m.id
+    ? tr(
+        m.family === "xl"
+          ? "Modelo SDXL: imagens maiores, fila mais lenta."
+          : "Modelo SD 1.5: rápido, até 576 px.",
+      )
+    : tr("O AI Horde escolhe qualquer modelo livre.");
+  if (live?.count && live.eta)
+    text +=
+      " " +
+      tr("Espera estimada") +
+      ": ~" +
+      Math.max(1, Math.round(live.eta / 60)) +
+      " " +
+      tr("min");
+  $("model-info").textContent = text;
+}
+async function refreshModels() {
+  if (Date.now() - modelStatusTime < 120000) return;
+  modelStatusTime = Date.now();
+  try {
+    modelStatus = await Horde.models();
+  } catch {
+    modelStatus = null;
+  }
+  modelOptions();
+}
+$("model").onchange = () => {
+  remember("model", $("model").value);
+  modelInfo();
+};
+$("negative").value = recall("negative") || "";
+$("negative").oninput = () => remember("negative", $("negative").value);
+$("advanced").ontoggle = () => {
+  if ($("advanced").open) void refreshModels();
+};
+modelOptions();
+void refreshModels();
+function buildJob(prompt, seed) {
+  const style = Styles[$("style").value] || Styles.none;
+  const model = currentModel();
+  const [width, height] =
+    Sizes[model.family][$("ratio").value] || Sizes[model.family]["1:1"];
+  return {
+    prompt: [model.trigger, prompt, style.prompt].filter(Boolean).join(", "),
+    negative: [
+      ...new Set(
+        [$("negative").value, style.negative, baseNegative]
+          .join(",")
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
+      ),
+    ].join(", "),
+    width,
+    height,
+    seed,
+    steps: Steps[model.family],
+    model: model.id,
+  };
+}
+
 const randomSeed = () => Math.floor(Math.random() * 4294967293);
 $("shuffle").onclick = () => ($("seed").value = randomSeed());
 let controller;
@@ -426,7 +531,6 @@ $("generate").onsubmit = async (e) => {
   if (!prompt || controller) return;
   controller = new AbortController();
   const { signal } = controller;
-  const [w, h] = $("ratio").value.split(",").map(Number);
   const seed = $("seed").value === "" ? randomSeed() : Number($("seed").value);
   const total = count,
     initial = source;
@@ -437,7 +541,11 @@ $("generate").onsubmit = async (e) => {
       const report = (key, pos, wait) =>
         statusLine(key, i + 1, total, pos, wait);
       report("Enviando ao AI Horde…");
-      const item = await Horde.generate(prompt, w, h, seed + i, signal, report);
+      const item = await Horde.generate(
+        buildJob(prompt, seed + i),
+        signal,
+        report,
+      );
       const canvas = await decode(item.src);
       signal.throwIfAborted();
       addImage(canvas, item.seed ?? seed + i, source === initial);
@@ -493,7 +601,7 @@ while (walker.nextNode()) {
   const node = walker.currentNode;
   if (
     node.parentElement.closest(
-      "script,style,textarea,#palette,#language,#go,#gallery",
+      "script,style,textarea,#palette,#language,#go,#gallery,#model,#model-info",
     )
   )
     continue;
@@ -520,6 +628,7 @@ function applyLanguage(next) {
   if (suggestion) $("prompt").value = tr(suggestion);
   $("go").lastChild.textContent = generateTitle(count);
   options($("palette").value);
+  modelOptions();
   for (const button of $("gallery").children) {
     const seed = button.dataset.seed;
     button.title = button.firstChild.alt = seed

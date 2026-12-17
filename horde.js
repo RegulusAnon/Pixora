@@ -16,21 +16,59 @@ const Horde = (() => {
     if (response.status === 429)
       throw Error("Fila cheia. Tente novamente em alguns minutos.");
     if (!response.ok) {
-      throw Error("HTTP "+response.status);
+      let rc = "";
+      try {
+        const body = await response.json();
+        rc = (body.rc || "") + " " + (body.message || "");
+      } catch {}
+      if (/upfront/i.test(rc))
+        throw Error("Tamanho acima do limite gratuito. Use outro formato.");
+      if (/no (valid|available) worker|NoValidWorkers/i.test(rc))
+        throw Error(
+          "Nenhuma GPU disponível para este modelo. Tente Automático.",
+        );
+      throw Error("HTTP " + response.status);
     }
     return response.json();
   }
 
-  async function generate(prompt, width, height, seed, signal, report) {
+  // Quantas GPUs atendem cada modelo agora e a espera estimada.
+  async function models(signal) {
+    const response = await fetch(
+      "https://aihorde.net/api/v2/status/models?type=image",
+      { signal, cache: "no-store", credentials: "omit" },
+    );
+    if (!response.ok) throw Error("HTTP " + response.status);
+    const status = {};
+    for (const m of await response.json())
+      status[m.name] = { count: m.count, eta: m.eta };
+    return status;
+  }
+
+  // O AI Horde separa o prompt negativo com "###".
+  async function generate(
+    { prompt, negative, width, height, seed, steps, model },
+    signal,
+    report,
+  ) {
     let id;
     try {
       const job = await request("async", signal, {
-        prompt,
+        prompt: negative ? prompt + " ### " + negative : prompt,
         nsfw: false,
         censor_nsfw: true,
         r2: false,
         shared: false,
-        params: { width, height, seed: String(seed), steps: 18, n: 1 },
+        ...(model && { models: [model] }),
+        params: {
+          width,
+          height,
+          seed: String(seed),
+          steps,
+          cfg_scale: 7,
+          karras: true,
+          n: 1,
+        },
       });
       id = job.id;
       if (!id) throw Error("Pedido sem identificador.");
@@ -50,8 +88,8 @@ const Horde = (() => {
         if (state.faulted) throw Error("Falha na geração. Tente outro prompt.");
         if (state.done) break;
         const wait = Math.ceil(state.wait_time / 60);
-        if(state.processing) report("Desenhando…");
-        else report("Fila comunitária • posição",state.queue_position,wait);
+        if (state.processing) report("Desenhando…");
+        else report("Fila comunitária • posição", state.queue_position, wait);
         delay = wait > 2 ? 15000 : 6000;
       }
       const result = await request("status/" + id, signal);
@@ -75,5 +113,5 @@ const Horde = (() => {
         );
     }
   }
-  return { generate };
+  return { generate, models };
 })();
